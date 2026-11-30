@@ -179,6 +179,8 @@ private struct CodexIdentityArtwork: View {
                     context.stroke(bridge, with: .color(identity.base.opacity(0.86)), lineWidth: 1)
                     stars(&context, size: size, time: time, count: 18,
                           tint: identity.dataColor(2), sparkleColor: identity.sparkleColor)
+                case .neonFold, .citrus:
+                    drawWallpaper(&context, size: size, theme: identity)
                 case .rainbow:
                     for (index, color) in identity.colors.enumerated() {
                         var ribbon = Path()

@@ -1,8 +1,10 @@
 import Foundation
+import SQLite3
 
 @main
 enum WidgetRevisionTests {
-    static func main() {
+    static func main() async throws {
+        try await verifyLoginAttribution()
         verifyGPT6Models()
         let source = """
         # keep this comment
@@ -26,7 +28,7 @@ enum WidgetRevisionTests {
         precondition(CodexConfigStore.tomlStringValue(for: "model", in: inserted) == "gpt-6-astra")
         precondition(CodexModelSettings(model: "gpt-5.6-terra", reasoningEffort: "low").reasoningLabel == "Light")
         precondition(CodexModelSettings(model: "gpt-5.6-terra", reasoningEffort: "medium").shortModelName == "Terra")
-        precondition(Set(CodexTheme.allCases.map(\.rawValue)).count == 6)
+        precondition(Set(CodexTheme.allCases.map(\.rawValue)) == ["Astra", "Luna", "Sol", "Terra", "Golden Gate", "Rainbow", "Neon Fold", "Citrus"])
         precondition(CodexConfigStore.normalizedReasoningEffort("instant") == "low")
         precondition(CodexConfigStore.normalizedReasoningEffort("low") == "low")
 
@@ -52,6 +54,68 @@ enum WidgetRevisionTests {
         precondition(telemetry.modelBreakdowns.contains { $0.modelLabel == "Terra" && $0.usage.effectiveTotalTokens == 160 })
         precondition(telemetry.tokensPerMinute(window: 60, now: telemetryNow) == 260)
         print("Passed: root TOML edits, nested-profile preservation, root insertion, comments, Terra and Light labels, theme identities, token deltas, model/effort attribution, and context burn.")
+    }
+
+    private static func verifyLoginAttribution() async throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        for path in ["cli/db", "v2/logs"] {
+            try FileManager.default.createDirectory(at: root.appendingPathComponent(path), withIntermediateDirectories: true)
+        }
+        var balanceLog = LoginLog()
+        let testPrefix = "[2026-11-30 12:00:00.000] [info] [pid:1] [main] [host-log] (local-1) [host] [2026-11-30 12:00:00.000] [pid:2] "
+        let balanceJSON = #"{"success":true,"payload":{"data":{"balances":[{"meter":"model_usage","unit_type":"token","capabilities":["model:glm-5.4"],"period_end":1893456000,"total_units":200,"remaining_units":50},{"meter":"model_usage","unit_type":"token","capabilities":["model:glm-5.3-flash"],"period_end":1893456000,"total_units":200,"remaining_units":75}]}}}"#
+        balanceLog.consume(testPrefix + "[usage-stats] billing/balance 请求完成 " + balanceJSON)
+        let allowance = balanceLog.balanceEvents["1"]?.allowances["glm-5.4"]
+        precondition(allowance?.remaining == 50 && allowance?.total == 200)
+        precondition(balanceLog.balanceEvents["1"]?.allowances["glm-5.3"] == nil)
+        balanceLog.consume(testPrefix + "[zcode-host] [rpc:call] oauth.logout OK")
+        precondition(balanceLog.balanceEvents["1"]?.allowances.isEmpty == true)
+        let first = UUID().uuidString.lowercased(), second = UUID().uuidString.lowercased()
+        let prefix = "[2026-11-30 12:00:00.000] [info] [pid:1] [main] [host-log] (local-1) [host] [2026-11-30 12:00:00.000] [pid:2] "
+        var records: [String] = []
+        func event(_ message: String) { records.append(prefix + message) }
+        func receipt(_ trace: String, _ id: String) {
+            let fields = #"{"sessionId":"s","turnId":"t","providerId":"account:zai-plan","modelId":"GLM-5.3","requestId":"\#(id)"}"#
+            event("[zcode-agent-service][trace:\(trace)] 收到 ZCode provider runtime headers 请求 " + fields)
+            event("[zcode-agent-service] ZCode provider runtime headers 已应用 " + fields)
+        }
+        event("[oauthService] restoreCachedSession restored: zai " + first)
+        receipt("one", "1")
+        receipt("mixed", "2")
+        event("[zcode-host] [rpc:call] oauth.logout OK (1.0ms)")
+        receipt("signed-out", "3")
+        event("[oauthService] restoreCachedSession restored: zai " + second)
+        receipt("two", "4")
+        receipt("mixed", "5")
+        let log = root.appendingPathComponent("v2/logs/day.log")
+        try (records.joined(separator: "\n") + "\n").write(to: log, atomically: true, encoding: .utf8)
+        var db: OpaquePointer?
+        precondition(sqlite3_open(root.appendingPathComponent("cli/db/db.sqlite").path, &db) == SQLITE_OK)
+        defer { sqlite3_close(db) }
+        let now = Date()
+        let stamp = Int64(now.timeIntervalSince1970 * 1000)
+        func execute(_ sql: String) { precondition(sqlite3_exec(db, sql, nil, nil, nil) == SQLITE_OK) }
+        execute("CREATE TABLE model_usage(session_id,turn_id,trace_id,provider_id,model_id,started_at INTEGER,status,provider_total_tokens INTEGER,computed_total_tokens INTEGER)")
+        for (trace, model, status, amount) in [("one","GLM-5.3","completed",10), ("two","glm-5.3","completed",20),
+            ("signed-out","GLM-5.3","completed",30), ("mixed","GLM-5.3","completed",40),
+            ("mixed","GLM-5.3","completed",50), ("extra","GLM-5.3-Flash","completed",999),
+            ("failed","GLM-5.3","error",777), ("other","glm-5.4","completed",80)] {
+            execute("INSERT INTO model_usage VALUES ('s','t','\(trace)','account:zai-plan','\(model)',\(stamp),'\(status)',NULL,\(amount))")
+        }
+        let store = ZCodeUsageStore(root: root)
+        guard let report = await store.read(now: now) else { preconditionFailure("Missing report") }
+        precondition(report.totals("glm-5.3", login: first).day.tokens == 10)
+        precondition(report.totals("glm-5.3", login: second).day.tokens == 20)
+        precondition(report.totals("glm-5.3", login: GLMReport.unknown).week.tokens == 120)
+        precondition(report.totals("glm-5.3", login: GLMReport.all).week.tokens == 150)
+        precondition(report.totals("glm-5.4", login: GLMReport.all).day.tokens == 80)
+        let later = await store.read(now: now.addingTimeInterval(90000))
+        precondition(report.totals("glm-5.3", login: first).windowTokens == 10)
+        precondition(later?.totals("glm-5.3", login: first).windowTokens == 0)
+        precondition(later?.totals("glm-5.3", login: first).day.tokens == 0)
+        precondition(later?.totals("glm-5.3", login: first).week.tokens == 10)
+        print("Passed: login changes, mixed traces, unattributed usage, model isolation, and rolling windows.")
     }
 
     private static func verifyGPT6Models() {

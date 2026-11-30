@@ -4,6 +4,7 @@ import AppKit
 // Shared by the panel and dock: AppStorage propagates palette changes immediately.
 enum CodexTheme: String, CaseIterable, Identifiable {
     case astra = "Astra", luna = "Luna", sol = "Sol", terra = "Terra", goldenGate = "Golden Gate", rainbow = "Rainbow"
+    case neonFold = "Neon Fold", citrus = "Citrus"
     static let storageKey = "widget.codex-project-tracker.modelTheme"
     static let opacityKey = "widget.codex-project-tracker.backgroundOpacity"
     static let glassKey = "widget.codex-project-tracker.frostedGlass"
@@ -37,14 +38,18 @@ enum CodexTheme: String, CaseIterable, Identifiable {
         case .sol: return "sun.max.fill"
         case .terra: return "globe.americas.fill"
         case .goldenGate: return "sun.horizon.fill"
+        case .neonFold: return "line.3.horizontal.decrease"
+        case .citrus: return "capsule.portrait.fill"
         case .rainbow: return "rainbow"
         }
     }
+    var secondaryText: Color { self == .neonFold ? Color(red: 0.88, green: 0.85, blue: 0.93) : .secondary }
     var accent: Color { colors[1] }
     // A shared interaction glow keeps model selection coherent while allowing
     // Golden Gate to stay inside its warm bronze palette.
     var sharedInteractionGlow: Color {
-        self == .goldenGate
+        if self == .citrus || self == .neonFold { return colors[0] }
+        return self == .goldenGate
             ? Color(red: 0.78, green: 0.47, blue: 0.20)
             : Color(red: 0.54, green: 0.20, blue: 0.90)
     }
@@ -58,6 +63,8 @@ enum CodexTheme: String, CaseIterable, Identifiable {
         case .sol: return [Color(red: 0.85, green: 0.25, blue: 0.10), Color(red: 1, green: 0.61, blue: 0.20), Color(red: 1, green: 0.88, blue: 0.49)]
         case .terra: return [Color(red: 0.62, green: 0.36, blue: 0.19), Color(red: 0.30, green: 0.77, blue: 0.52), Color(red: 0.78, green: 0.87, blue: 0.56)]
         case .goldenGate: return [Color(red: 0.48, green: 0.23, blue: 0.09), Color(red: 0.88, green: 0.56, blue: 0.23), Color(red: 1.0, green: 0.83, blue: 0.54)]
+        case .neonFold: return [Color(red: 0.44, green: 0.22, blue: 0.93), Color(red: 1, green: 0.53, blue: 0.81), Color(red: 1, green: 0.78, blue: 0.57), .cyan]
+        case .citrus: return [Color(red: 0.52, green: 0.78, blue: 0.19), Color(red: 0.94, green: 0.94, blue: 0.39), Color(red: 0.52, green: 0.91, blue: 0.82)]
         case .rainbow: return [.pink, .orange, .yellow, .green, .cyan, .purple, .pink]
         }
     }
@@ -68,6 +75,8 @@ enum CodexTheme: String, CaseIterable, Identifiable {
         case .sol: return Color(red: 0.13, green: 0.055, blue: 0.025)
         case .terra: return Color(red: 0.065, green: 0.08, blue: 0.045)
         case .goldenGate: return Color(red: 0.12, green: 0.055, blue: 0.028)
+        case .neonFold: return Color(red: 0.055, green: 0.024, blue: 0.12)
+        case .citrus: return Color(red: 0.08, green: 0.12, blue: 0.04)
         case .rainbow: return Color(red: 0.07, green: 0.055, blue: 0.10)
         }
     }
@@ -178,12 +187,32 @@ struct CodexThemeBackground: View {
                     .opacity(min(max(blur, 0), 1))
             }
             theme.base.opacity(reduceTransparency ? 1 : min(max(opacity, tuning.highContrast ? 0.65 : 0.2), 1))
+            if theme == .neonFold {
+                theme.base.opacity(0.70)
+            }
             RadialGradient(colors: [theme.accent.opacity(0.20), .clear], center: .topTrailing,
                            startRadius: 10, endRadius: 360)
                 .opacity(min(max(tint, 0), 1.5))
             RadialGradient(colors: [theme.sharedInteractionGlow.opacity(0.13), .clear], center: .bottomLeading,
                            startRadius: 8, endRadius: 320)
                 .opacity(min(max(tint, 0), 1.5))
+            if theme == .neonFold || theme == .citrus {
+                Canvas { context, size in drawWallpaper(&context, size: size, theme: theme) }
+                    .mask {
+                        if theme == .neonFold {
+                            LinearGradient(stops: [.init(color: .white.opacity(0.35), location: 0),
+                                                   .init(color: .white.opacity(0.10), location: 0.24),
+                                                   .init(color: .white.opacity(0.12), location: 0.67),
+                                                   .init(color: .white, location: 1)],
+                                           startPoint: .leading, endPoint: .trailing)
+                            .mask(LinearGradient(stops: [.init(color: .white, location: 0),
+                                                         .init(color: .white.opacity(0.7), location: 0.12),
+                                                         .init(color: .clear, location: 0.25)],
+                                                 startPoint: .top, endPoint: .bottom))
+                        } else { Color.white }
+                    }
+                    .opacity((tuning.highContrast ? 0.09 : 0.20) * min(max(tint, 0), 1.5))
+            }
             CodexThemeAnimatedAtmosphere(theme: theme)
                 .opacity(min(max(tint, 0), 1.5))
         }

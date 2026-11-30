@@ -2,16 +2,17 @@
     "id": "codex-project-tracker",
     "name": "Codex Usage",
     "author": "appleforever11",
-    "description": "Tracks Codex usage countdowns, credits, recent chats, tasks, and local Codex defaults from DockDoor Pro.",
+    "description": "Tracks ChatGPT allowances and local ZCode GLM usage by model and login.",
     "iconSymbol": "gauge.with.dots.needle.67percent",
     "orientations": [
         "horizontal",
         "vertical"
     ],
-    "principalClass": "CodexProjectTrackerPlugin",
+    "principalClass": "CodexProjectTracker.CodexProjectTrackerPlugin",
     "sources": [
-        "ClaudeUsage.swift",
-        "ClaudeUsageView.swift",
+        "ZCodeUsage.swift",
+        "ZCodeLoginHistory.swift",
+        "ZCodeUsageView.swift",
         "CodexWidgetCustomization.swift",
         "CodexProjectTracker.swift",
         "CodexCompactView.swift",

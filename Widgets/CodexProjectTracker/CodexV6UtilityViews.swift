@@ -221,7 +221,7 @@ struct CodexV6AppearancePopover: View {
                     VStack(alignment: .leading, spacing: 7) {
                         sectionLabel("WIDGET THEME")
                         LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
-                            ForEach([CodexTheme.luna, .sol, .terra, .astra, .goldenGate, .rainbow]) { option in
+                            ForEach([CodexTheme.luna, .sol, .terra, .astra, .goldenGate, .rainbow, .neonFold, .citrus]) { option in
                                 themeButton(option, height: 54)
                             }
                         }
@@ -397,7 +397,6 @@ struct CodexV6LoadingState: View {
         }
         .padding(14)
         .frame(width: 350, height: 640, alignment: .topLeading)
-        .background(CodexThemeBackground(theme: theme))
-        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+
     }
 }

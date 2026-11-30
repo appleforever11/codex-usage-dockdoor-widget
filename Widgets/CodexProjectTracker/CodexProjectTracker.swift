@@ -7,17 +7,17 @@ final class CodexProjectTrackerPlugin: WidgetPlugin, DockDoorWidgetProvider {
     var id: String { "codex-project-tracker" }
     var name: String { "Codex Usage" }
     var iconSymbol: String { "gauge.with.dots.needle.67percent" }
-    var widgetDescription: String { "Shows Codex limits, local token burn, model activity, projects, tasks, and chats" }
+    var widgetDescription: String { "Shows ChatGPT allowances and local ZCode GLM usage by model and login" }
     var supportedOrientations: [WidgetOrientation] { [.horizontal, .vertical] }
 
     @MainActor
     func makeBody(size: CGSize, isVertical: Bool) -> AnyView {
-        return AnyView(CodexTrackerCompactView(size: size, isVertical: isVertical))
+        return AnyView(UsageDock(size: size, isVertical: isVertical))
     }
 
     @MainActor
     func makePanelBody(dismiss: @escaping () -> Void) -> AnyView? {
-        return AnyView(CodexTrackerPanelView(dismiss: dismiss))
+        return AnyView(UsagePanel(dismiss: dismiss))
     }
 
     func settingsSchema() -> [WidgetSetting] {

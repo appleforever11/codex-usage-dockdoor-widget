@@ -29,10 +29,8 @@ ET.SubElement(item, "pubDate").text = email.utils.format_datetime(datetime.datet
 ET.SubElement(item, f"{{{namespace}}}version").text = version
 ET.SubElement(item, f"{{{namespace}}}shortVersionString").text = version
 ET.SubElement(item, f"{{{namespace}}}minimumSystemVersion").text = "14.0"
-ET.SubElement(item, "description").text = (
-    f"Codex Usage {version} adds Sol 6.2 and Astra 6.2 to new-chat defaults, "
-    "restores the translucent Dock appearance, and shares session scans between the Dock and dashboard."
-)
+notes = pathlib.Path(output).parent.parent / "docs" / f"RELEASE-{version}.md"
+ET.SubElement(item, "description").text = notes.read_text().strip()
 ET.SubElement(item, "enclosure", {
     "url": f"https://github.com/appleforever11/codex-usage-dockdoor-widget/releases/download/v{version}/CodexUsage-v{version}.zip",
     "length": str(pathlib.Path(archive).stat().st_size),

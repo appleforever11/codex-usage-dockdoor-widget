@@ -77,7 +77,7 @@ struct CodexV6PageView: View {
                     ))
                 }
             }
-            .padding(.horizontal, 2)
+            .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.top, 4)
             .padding(.bottom, cardDensity == .compact ? 2 : 4)
         }

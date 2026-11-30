@@ -38,7 +38,7 @@ extension CodexTheme {
             return [colors[1], colors[2], Color(red: 0.24, green: 0.91, blue: 0.59), Color(red: 0.82, green: 0.68, blue: 0.28)]
         case .goldenGate:
             return [colors[1], colors[2], Color(red: 0.70, green: 0.34, blue: 0.12), Color(red: 0.98, green: 0.68, blue: 0.32)]
-        case .rainbow:
+        case .rainbow, .neonFold, .citrus:
             return colors
         }
     }
@@ -128,6 +128,8 @@ private struct CodexThemeAmbientMotif: View {
                 codexDrawSolMotif(&context, center: center, radius: radius, pulse: pulse, time: time, theme: theme)
             case .terra:
                 codexDrawTerraMotif(&context, center: center, radius: radius, pulse: pulse, theme: theme)
+            case .neonFold, .citrus:
+                drawWallpaper(&context, size: size, theme: theme)
             case .rainbow:
                 codexDrawRainbowMotif(&context, center: center, radius: radius, pulse: pulse, time: time, theme: theme)
             }
@@ -476,6 +478,8 @@ struct CodexThemePlanetMarker: View {
                                                            height: size.height * 0.44)),
                                        with: .color(theme.dataColor(2).opacity(0.64)), lineWidth: 0.7)
 
+                case .neonFold, .citrus:
+                    drawWallpaper(&context, size: size, theme: theme)
                 case .rainbow:
                     context.fill(Path(ellipseIn: planet), with: .color(theme.dataColor(4).opacity(0.76)))
                     for orbit in 0..<3 {
@@ -886,5 +890,40 @@ struct CodexThemeColumnBar: View {
             }
         }
         .frame(height: maxHeight, alignment: .bottom)
+    }
+}
+
+// Draw the wallpaper motifs at the canvas size of each theme swatch or panel.
+func drawWallpaper(_ context: inout GraphicsContext, size: CGSize, theme: CodexTheme) {
+    let width = size.width, height = size.height
+    guard width > 0, height > 0 else { return }
+    if theme == .neonFold {
+        for band in 0..<5 {
+            let x = width * CGFloat(band) / 5
+            let fold = height * (band.isMultiple(of: 2) ? 0.78 : 0.46)
+            for strand in 0..<12 {
+                let offset = CGFloat(strand) * width / 64
+                var path = Path()
+                path.move(to: CGPoint(x: x + offset, y: 0))
+                path.addLine(to: CGPoint(x: x + offset, y: fold - width * 0.06))
+                path.addQuadCurve(to: CGPoint(x: x - width * 0.025, y: fold),
+                                  control: CGPoint(x: x + offset, y: fold))
+                context.stroke(path, with: .color(theme.dataColor(strand / 3).opacity(0.48)),
+                               lineWidth: max(0.6, width / 85))
+            }
+        }
+    } else {
+        let w = width / 5
+        for column in 0..<5 {
+            for row in -1..<3 {
+                let h = height * 0.56
+                let y = CGFloat(row) * h + (column.isMultiple(of: 2) ? h * 0.45 : 0)
+                let rect = CGRect(x: CGFloat(column) * w, y: y, width: w * 0.98, height: h * 0.98)
+                let radius = min(rect.width, rect.height) / 2
+                context.fill(Path(roundedRect: rect, cornerRadius: radius), with: .linearGradient(
+                    Gradient(colors: [theme.colors[1], theme.colors[0], theme.colors[2]]),
+                    startPoint: CGPoint(x: rect.midX, y: rect.minY), endPoint: CGPoint(x: rect.midX, y: rect.maxY)))
+            }
+        }
     }
 }

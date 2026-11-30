@@ -144,7 +144,7 @@ enum CodexTrackerStore {
         ))))
     }
 
-    private static func usageBudgetTokens() -> Int64 {
+    static func usageBudgetTokens() -> Int64 {
         let millions = WidgetDefaults.double(
             key: "usageBudgetMillions",
             widgetId: "codex-project-tracker",
@@ -153,7 +153,7 @@ enum CodexTrackerStore {
         return Int64(max(1, millions) * 1_000_000)
     }
 
-    private static func usageWindowHours() -> Double {
+    static func usageWindowHours() -> Double {
         max(1, min(24, WidgetDefaults.double(
             key: "usageWindowHours",
             widgetId: "codex-project-tracker",

@@ -61,9 +61,13 @@ struct CodexV6CardShell<Content: View>: View {
             }
             content
         }
-        .padding(card == .quota ? 4 : density.cardPadding)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(card == .quota ? (theme == .neonFold ? 10 : 4) : density.cardPadding)
         .background {
-            if card != .quota {
+            if theme == .neonFold {
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .fill(theme.base.opacity(0.78))
+            } else if card != .quota {
                 RoundedRectangle(cornerRadius: 14, style: .continuous)
                     .fill(.white.opacity(card == .modelControls ? 0.10 : 0.035))
             }
@@ -131,8 +135,8 @@ struct CodexV6QuotaCard: View {
                     .fill(usage.isStale ? theme.dataColor(1) : theme.dataColor(2))
                     .frame(width: 6, height: 6)
                 Text(usage.statusLabel(now: now))
-                    .font(.system(size: 9, weight: .medium, design: .rounded))
-                    .foregroundStyle(.secondary)
+                    .font(.system(size: theme == .neonFold ? 10 : 9, weight: .medium, design: .rounded))
+                    .foregroundStyle(theme.secondaryText)
                     .lineLimit(1)
             }
             .padding(.top, 2)
@@ -144,7 +148,7 @@ struct CodexV6QuotaCard: View {
                         .font(.title3.weight(.bold))
                     Text(usage.primarySubtitle)
                         .font(.caption2.weight(.medium))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(theme.secondaryText)
                         .lineLimit(2)
                     Text(usage.resetSummary(now: now))
                         .font(.caption2.weight(.semibold))
@@ -160,8 +164,6 @@ struct CodexV6QuotaCard: View {
             .background(theme.accent.opacity(0.065), in: RoundedRectangle(cornerRadius: 14))
             .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(theme.accent.opacity(0.18), lineWidth: 0.8))
 
-            ClaudeUsageSection(now: now)
-
             Text("Codex activity & limits")
                 .font(.caption2.weight(.semibold))
                 .foregroundStyle(theme.accent)
@@ -174,7 +176,7 @@ struct CodexV6QuotaCard: View {
             }
             .padding(.vertical, 1)
             Text("Trend measures locally recorded tokens today versus yesterday. It does not measure account allowance changes.")
-                .font(.system(size: 9)).foregroundStyle(.secondary)
+                .font(.system(size: theme == .neonFold ? 10 : 9)).foregroundStyle(theme.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)
             CodexUsageMiniTrend(days: analytics.daily)
 
@@ -182,7 +184,7 @@ struct CodexV6QuotaCard: View {
                 VStack(alignment: .leading, spacing: 9) {
                     Text("Usage limits")
                         .font(.caption2.weight(.semibold))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(theme.secondaryText)
                         .padding(.bottom, 2)
                     ForEach(usage.metrics) { metric in
                         HStack(spacing: 6) {
@@ -194,7 +196,7 @@ struct CodexV6QuotaCard: View {
                             Spacer(minLength: 4)
                             Text(metric.value)
                                 .font(.caption2.monospacedDigit().weight(.bold))
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(theme.secondaryText)
                         }
                     }
                 }
@@ -208,13 +210,13 @@ struct CodexV6QuotaCard: View {
                     Text("Prepaid credits are reported separately from the weekly General allowance.")
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                .font(.system(size: 9, weight: .medium, design: .rounded))
-                .foregroundStyle(.secondary)
+                .font(.system(size: theme == .neonFold ? 10 : 9, weight: .medium, design: .rounded))
+                .foregroundStyle(theme.secondaryText)
                 .padding(.top, 2)
             }
         }
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("Separate Codex and Claude allowances; Codex activity and limits")
+        .accessibilityLabel("ChatGPT allowance and Codex activity")
     }
 }
 

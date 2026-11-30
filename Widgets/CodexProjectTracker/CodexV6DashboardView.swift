@@ -90,11 +90,10 @@ struct CodexV6DashboardView: View {
 
             pageFooter
         }
-        .padding(.horizontal, 10)
+        .padding(.horizontal, 12)
         .padding(.top, 12)
         .padding(.bottom, 7)
-        .background(CodexThemeBackground(theme: activeTheme))
-        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .background { if isPreview { CodexThemeBackground(theme: activeTheme) } }
         .environment(\.codexTheme, activeTheme)
         .environment(\.codexVisualTuning, visualTuning)
         .tint(activeTheme.accent)
@@ -144,7 +143,7 @@ struct CodexV6DashboardView: View {
                     CodexV6DataStatusBadge(usage: snapshot.usage, now: now)
                 }
                 Text(CodexBuildIdentity.label)
-                    .font(.system(size: 8)).foregroundStyle(.secondary)
+                    .font(.system(size: 8)).foregroundStyle(activeTheme.secondaryText)
             }
             Spacer(minLength: 2)
 
@@ -153,7 +152,7 @@ struct CodexV6DashboardView: View {
                     .frame(width: 23, height: 23)
             }
             .buttonStyle(.plain)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(activeTheme.secondaryText)
             .help("Check for widget updates")
             .accessibilityLabel("Check for widget updates")
 
@@ -240,7 +239,7 @@ struct CodexV6DashboardView: View {
 
             Button(action: dismiss) {
                 Image(systemName: "xmark.circle.fill")
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(activeTheme.secondaryText)
                     .frame(width: 23, height: 23)
             }
             .buttonStyle(.plain)
@@ -305,7 +304,7 @@ struct CodexV6DashboardView: View {
                     .frame(width: 20, height: 20)
             }
             .buttonStyle(.plain)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(activeTheme.secondaryText)
             .accessibilityLabel("Previous page")
             .keyboardShortcut(.leftArrow, modifiers: [.command])
 
@@ -327,7 +326,7 @@ struct CodexV6DashboardView: View {
                     .frame(width: 20, height: 20)
             }
             .buttonStyle(.plain)
-            .foregroundStyle(.secondary)
+            .foregroundStyle(activeTheme.secondaryText)
             .accessibilityLabel("Next page")
             .keyboardShortcut(.rightArrow, modifiers: [.command])
 

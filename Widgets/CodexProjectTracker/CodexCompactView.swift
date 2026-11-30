@@ -10,7 +10,6 @@ struct CodexTrackerCompactView: View {
     private let previewTheme: CodexTheme?
     @State private var snapshot = CodexSnapshot.empty
     @State private var now = Date()
-    @State private var claudeUsage = ClaudeUsageSnapshot.unavailable
     @AppStorage(CodexTheme.storageKey) private var themeName = CodexTheme.astra.rawValue
     @AppStorage("widget.codex-project-tracker.dockLayout") private var dockLayout = CodexDockLayout.model.rawValue
     @AppStorage("widget.codex-project-tracker.ringMetric") private var ringMetric = CodexRingMetric.allowance.rawValue
@@ -59,10 +58,6 @@ struct CodexTrackerCompactView: View {
         snapshot.modelSettings.reasoningLabel
     }
     private var dockSecondaryLabel: String {
-        if let remaining = claudeUsage.weeklyRemaining {
-            let claudeLabel = claudeUsage.isStale(at: now) ? "Claude stale" : "Claude"
-            return "Codex \(Int((snapshot.usage.percentRemaining * 100).rounded()))% · \(claudeLabel) \(Int((remaining * 100).rounded()))%"
-        }
         if card.kind == CodexCardKind.model.rawValue {
             return dockReasoningLabel
         }
@@ -127,9 +122,9 @@ struct CodexTrackerCompactView: View {
         .padding(contentPadding)
         .shadow(color: .black.opacity(0.74), radius: 2.2, y: 1)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("Codex Usage 7.0 " + card.shortLabel + " card")
+        .accessibilityLabel("Codex Usage " + card.shortLabel + " card")
         .accessibilityValue(card.title + ". " + card.subtitle)
-        .help("Codex account allowance and Claude weekly allowance are separate. " + dockSecondaryLabel)
+        .help(dockSecondaryLabel)
     }
 
     @MainActor private func refreshLoop() async {
@@ -138,7 +133,6 @@ struct CodexTrackerCompactView: View {
             while !Task.isCancelled {
                 let refreshed = await CodexTrackerStore.snapshot()
                 snapshot = refreshed
-                claudeUsage = await Task.detached(priority: .utility) { ClaudeUsageSnapshot.read() }.value
                 CodexSnapshotCache.latest = refreshed
                 primaryCard = CodexWidgetPreferences.primaryCard
                 rotationInterval = CodexWidgetPreferences.rotationInterval
