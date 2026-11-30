@@ -62,9 +62,9 @@ struct CodexV6CardShell<Content: View>: View {
             content
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(card == .quota ? (theme == .neonFold ? 10 : 4) : density.cardPadding)
+        .padding(card == .quota ? (theme.usesWallpaper ? 10 : 4) : density.cardPadding)
         .background {
-            if theme == .neonFold {
+            if theme.usesWallpaper {
                 RoundedRectangle(cornerRadius: 14, style: .continuous)
                     .fill(theme.base.opacity(0.78))
             } else if card != .quota {
@@ -135,7 +135,7 @@ struct CodexV6QuotaCard: View {
                     .fill(usage.isStale ? theme.dataColor(1) : theme.dataColor(2))
                     .frame(width: 6, height: 6)
                 Text(usage.statusLabel(now: now))
-                    .font(.system(size: theme == .neonFold ? 10 : 9, weight: .medium, design: .rounded))
+                    .font(.system(size: theme.usesWallpaper ? 10 : 9, weight: .medium, design: .rounded))
                     .foregroundStyle(theme.secondaryText)
                     .lineLimit(1)
             }
@@ -176,7 +176,7 @@ struct CodexV6QuotaCard: View {
             }
             .padding(.vertical, 1)
             Text("Trend measures locally recorded tokens today versus yesterday. It does not measure account allowance changes.")
-                .font(.system(size: theme == .neonFold ? 10 : 9)).foregroundStyle(theme.secondaryText)
+                .font(.system(size: theme.usesWallpaper ? 10 : 9)).foregroundStyle(theme.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)
             CodexUsageMiniTrend(days: analytics.daily)
 
@@ -210,7 +210,7 @@ struct CodexV6QuotaCard: View {
                     Text("Prepaid credits are reported separately from the weekly General allowance.")
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                .font(.system(size: theme == .neonFold ? 10 : 9, weight: .medium, design: .rounded))
+                .font(.system(size: theme.usesWallpaper ? 10 : 9, weight: .medium, design: .rounded))
                 .foregroundStyle(theme.secondaryText)
                 .padding(.top, 2)
             }
@@ -647,7 +647,7 @@ struct CodexV6Metric: View {
                 .minimumScaleFactor(0.65)
             Text(label)
                 .font(.system(size: 9, weight: .medium, design: .rounded))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(theme.secondaryText)
                 .lineLimit(1)
         }
         .frame(maxWidth: .infinity)

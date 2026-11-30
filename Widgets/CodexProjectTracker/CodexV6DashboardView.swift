@@ -268,7 +268,7 @@ struct CodexV6DashboardView: View {
                     }
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 6)
-                    .foregroundStyle(page == option ? .primary : .secondary)
+                    .foregroundStyle(page == option ? Color.primary : activeTheme.secondaryText)
                     .background(
                         (page == option ? activeTheme.accent : Color.white)
                             .opacity(page == option ? 0.18 : 0.045),
@@ -334,12 +334,12 @@ struct CodexV6DashboardView: View {
             VStack(alignment: .trailing, spacing: 1) {
                 Text(isEditing ? "Drop cards onto page tabs" : "Swipe or ⌘← ⌘→")
             .font(.caption2.weight(.medium))
-                    .foregroundStyle(isEditing ? activeTheme.accent : Color.secondary.opacity(0.70))
+                    .foregroundStyle(isEditing ? activeTheme.accent : activeTheme.secondaryText.opacity(activeTheme == .citrus ? 0.95 : 0.70))
                     .lineLimit(1)
                 if !isEditing {
                     Text("Page \(page.pageIndex + 1) of \(CodexV6Page.allCases.count)")
                         .font(.system(size: 8, weight: .medium, design: .rounded))
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(activeTheme == .citrus ? AnyShapeStyle(activeTheme.secondaryText) : AnyShapeStyle(.tertiary))
                 }
             }
         }

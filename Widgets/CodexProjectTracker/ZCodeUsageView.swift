@@ -121,7 +121,7 @@ private struct GLMReadout: View {
                                 }
                             }
                             .padding(12)
-                            .background(Color.black.opacity(theme == .neonFold ? 0.52 : 0.30), in: RoundedRectangle(cornerRadius: 12))
+                            .background(Color.black.opacity(theme.usesWallpaper ? 0.52 : 0.30), in: RoundedRectangle(cornerRadius: 12))
                         }
                         Text("Completed requests recorded on this Mac. Requests without a verified login appear under Unattributed.")
                             .font(.caption).foregroundStyle(theme.secondaryText)
@@ -152,7 +152,7 @@ private struct GLMReadout: View {
             Text("\(period.requests.formatted()) completed requests").font(.caption).foregroundStyle(theme.secondaryText)
         }
         .padding(12).frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.black.opacity(theme == .neonFold ? 0.52 : 0.30), in: RoundedRectangle(cornerRadius: 12))
+        .background(Color.black.opacity(theme.usesWallpaper ? 0.52 : 0.30), in: RoundedRectangle(cornerRadius: 12))
     }
 }
 

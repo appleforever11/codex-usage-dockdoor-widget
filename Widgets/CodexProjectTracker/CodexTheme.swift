@@ -43,7 +43,14 @@ enum CodexTheme: String, CaseIterable, Identifiable {
         case .rainbow: return "rainbow"
         }
     }
-    var secondaryText: Color { self == .neonFold ? Color(red: 0.88, green: 0.85, blue: 0.93) : .secondary }
+    var usesWallpaper: Bool { self == .citrus || self == .neonFold }
+    var secondaryText: Color {
+        switch self {
+        case .neonFold: return Color(red: 0.88, green: 0.85, blue: 0.93)
+        case .citrus: return Color(red: 0.87, green: 0.92, blue: 0.83)
+        default: return .secondary
+        }
+    }
     var accent: Color { colors[1] }
     // A shared interaction glow keeps model selection coherent while allowing
     // Golden Gate to stay inside its warm bronze palette.
@@ -187,7 +194,7 @@ struct CodexThemeBackground: View {
                     .opacity(min(max(blur, 0), 1))
             }
             theme.base.opacity(reduceTransparency ? 1 : min(max(opacity, tuning.highContrast ? 0.65 : 0.2), 1))
-            if theme == .neonFold {
+            if theme.usesWallpaper {
                 theme.base.opacity(0.70)
             }
             RadialGradient(colors: [theme.accent.opacity(0.20), .clear], center: .topTrailing,
@@ -196,8 +203,11 @@ struct CodexThemeBackground: View {
             RadialGradient(colors: [theme.sharedInteractionGlow.opacity(0.13), .clear], center: .bottomLeading,
                            startRadius: 8, endRadius: 320)
                 .opacity(min(max(tint, 0), 1.5))
-            if theme == .neonFold || theme == .citrus {
-                Canvas { context, size in drawWallpaper(&context, size: size, theme: theme) }
+            if theme.usesWallpaper {
+                Canvas { context, size in
+                    let motifHeight = theme == .citrus ? min(164, size.height) : size.height
+                    drawWallpaper(&context, size: CGSize(width: size.width, height: motifHeight), theme: theme)
+                }
                     .mask {
                         if theme == .neonFold {
                             LinearGradient(stops: [.init(color: .white.opacity(0.35), location: 0),
@@ -209,7 +219,12 @@ struct CodexThemeBackground: View {
                                                          .init(color: .white.opacity(0.7), location: 0.12),
                                                          .init(color: .clear, location: 0.25)],
                                                  startPoint: .top, endPoint: .bottom))
-                        } else { Color.white }
+                        } else {
+                            LinearGradient(stops: [.init(color: .white, location: 0),
+                                                   .init(color: .white.opacity(0.55), location: 0.12),
+                                                   .init(color: .clear, location: 0.25)],
+                                           startPoint: .top, endPoint: .bottom)
+                        }
                     }
                     .opacity((tuning.highContrast ? 0.09 : 0.20) * min(max(tint, 0), 1.5))
             }
